@@ -1,0 +1,48 @@
+name: Daily project Discord notification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/latest-project.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send one Discord message
+        env:
+          HOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request as u
+          class NoRedirect(u.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = u.build_opener(NoRedirect)
+          def request(req):
+              try:
+                  with client.open(req, timeout=15) as r:
+                      return json.load(r)
+              except Exception as e:
+                  raise SystemExit(f"Request failed: {getattr(e,'code','connection or response error')}") from None
+          hook = os.environ['HOOK'].strip()
+          if not re.fullmatch(r'https://discord\.com/api/webhooks/[0-9]+/[\w.-]+', hook):
+              raise SystemExit('Check DISCORD_WEBHOOK in repository secrets')
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              text = '**Test message** — GitHub Actions is connected to Discord. No new project was published.'
+          else:
+              base = 'https://raw.githubusercontent.com/MaverickUal/Expense-Tracker/'
+              data = request(base + os.environ['GITHUB_SHA'] + '/.github/latest-project.json')
+              name = data['project']
+              if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,99}', name):
+                  raise SystemExit('Invalid project name')
+              url = 'https://github.com/MaverickUal/' + name
+              text = f"🚀 **Daily Project Published!**\n**{name}**\n{data['description']}\n**Tech stack** {data['stack']}\n**Visibility** Public\n{url}"
+          body = json.dumps({'content':text,'allowed_mentions':{'parse':[]}}).encode()
+          msg = request(u.Request(hook+'?wait=true', data=body, headers={'Content-Type':'application/json','User-Agent':'DailyProjects/1.0'}))
+          if not msg.get('id'):
+              raise SystemExit('No message confirmation')
+          print('Discord confirmed delivery')
+          PY
