@@ -40,6 +40,8 @@ jobs:
                   raise SystemExit('Invalid project name')
               url = 'https://github.com/MaverickUal/' + name
               text = f"🚀 **Daily Project Published!**\n**{name}**\n{data['description']}\n**Tech stack** {data['stack']}\n**Visibility** Public\n{url}"
+              if data.get('pages') is True:
+                  text += f"\n**Live website** https://maverickual.github.io/{name}/"
           body = json.dumps({'content':text,'allowed_mentions':{'parse':[]}}).encode()
           msg = request(u.Request(hook+'?wait=true', data=body, headers={'Content-Type':'application/json','User-Agent':'DailyProjects/1.0'}))
           if not msg.get('id'):
