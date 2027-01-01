@@ -1,5 +1,7 @@
 # Expense Tracker
 
+**Quick start** · Run `python3 tracker.py list` on macOS or Linux, or `py tracker.py list` on Windows, to check the ledger without adding a transaction. The [Python script](tracker.py) runs locally in a terminal.
+
 Record spending from the command line with Python 3.8+ and its standard library.
 
 Open a terminal in the extracted folder containing tracker.py. On Windows run
